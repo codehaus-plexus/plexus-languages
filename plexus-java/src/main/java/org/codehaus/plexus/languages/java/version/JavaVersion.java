@@ -1,7 +1,8 @@
 package org.codehaus.plexus.languages.java.version;
 
+import java.util.Arrays;
+import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.StringTokenizer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -205,13 +206,18 @@ public final class JavaVersion implements Comparable<JavaVersion> {
      */
     public String getValue(int groups) {
         StringBuilder value = new StringBuilder();
-        StringTokenizer tokenizer = new StringTokenizer(rawVersion, ".");
+        String[] tokens = Arrays.stream(rawVersion.split("\\."))
+                .filter(token -> !token.isEmpty())
+                .toArray(String[]::new);
 
-        value.append(tokenizer.nextToken());
+        if (tokens.length == 0) {
+            throw new NoSuchElementException();
+        }
+        value.append(tokens[0]);
         for (int group = 1; group < groups; group++) {
             value.append('.');
-            if (tokenizer.hasMoreTokens()) {
-                value.append(tokenizer.nextToken());
+            if (group < tokens.length) {
+                value.append(tokens[group]);
             } else {
                 value.append("0");
             }

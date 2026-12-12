@@ -19,12 +19,15 @@ package org.codehaus.plexus.languages.java.version;
  * under the License.
  */
 
+import java.util.NoSuchElementException;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
@@ -165,6 +168,19 @@ class JavaVersionTest {
         assertThat(JavaVersion.parse("3.2.1").getValue(1)).isEqualTo("3");
         assertThat(JavaVersion.parse("3.2.1").getValue(2)).isEqualTo("3.2");
         assertThat(JavaVersion.parse("3.2.1").getValue(3)).isEqualTo("3.2.1");
+    }
+
+    @Test
+    void getValueSkipsEmptySegments() {
+        assertThat(JavaVersion.parse("1..8").getValue(2)).isEqualTo("1.8");
+        assertThat(JavaVersion.parse("1..8").getValue(3)).isEqualTo("1.8.0");
+        assertThat(JavaVersion.parse(".8").getValue(1)).isEqualTo("8");
+    }
+
+    @Test
+    void getValueWithoutSegmentsThrowsNoSuchElement() {
+        assertThrows(NoSuchElementException.class, () -> JavaVersion.parse("").getValue(1));
+        assertThrows(NoSuchElementException.class, () -> JavaVersion.parse(".").getValue(1));
     }
 
     @Test
