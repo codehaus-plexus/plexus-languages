@@ -26,7 +26,6 @@ jobs:
     with:
       matrix-include: >
         [
-          { "os": "ubuntu-latest", "jdk": "26", "distribution": "zulu" },
-          { "os": "ubuntu-latest", "jdk": "27", "distribution": "zulu" },
-          { "os": "ubuntu-latest", "jdk": "28-ea", "distribution": "temurin" }
+          { "os": "ubuntu-26.04", "jdk": "26", "distribution": "zulu" },
+          { "os": "ubuntu-26.04", "jdk": "27", "distribution": "zulu" }
         ]
