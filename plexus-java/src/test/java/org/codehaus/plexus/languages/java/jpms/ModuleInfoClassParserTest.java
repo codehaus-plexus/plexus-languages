@@ -20,6 +20,7 @@ package org.codehaus.plexus.languages.java.jpms;
  */
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -86,7 +87,7 @@ class ModuleInfoClassParserTest {
         classBytes[0] = 0x00;
 
         try (ByteArrayInputStream is = new ByteArrayInputStream(classBytes)) {
-            assertThrows(java.io.IOException.class, () -> parser.parse(is));
+            assertThrows(IOException.class, () -> parser.parse(is));
         }
     }
 
@@ -97,7 +98,7 @@ class ModuleInfoClassParserTest {
         byte[] classBytes = Files.readAllBytes(Paths.get("src/test/test-data/classfile.version/helloworld-17.class"));
 
         try (ByteArrayInputStream is = new ByteArrayInputStream(classBytes)) {
-            assertThrows(java.io.IOException.class, () -> parser.parse(is));
+            assertThrows(IOException.class, () -> parser.parse(is));
         }
     }
 }

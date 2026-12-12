@@ -39,14 +39,10 @@ class BinaryModuleInfoParser extends AbstractBinaryModuleInfoParser {
                     || requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE)) {
                 Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>();
                 if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)) {
-                    modifiers.add(
-                            org.codehaus.plexus.languages.java.jpms.JavaModuleDescriptor.JavaRequires.JavaModifier
-                                    .STATIC);
+                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
                 }
                 if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE)) {
-                    modifiers.add(
-                            org.codehaus.plexus.languages.java.jpms.JavaModuleDescriptor.JavaRequires.JavaModifier
-                                    .TRANSITIVE);
+                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
                 }
                 builder.requires(modifiers, requires.name());
             } else {
