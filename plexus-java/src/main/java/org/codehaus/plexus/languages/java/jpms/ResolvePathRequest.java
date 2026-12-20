@@ -38,6 +38,8 @@ public abstract class ResolvePathRequest<T> {
 
     private JavaVersion targetRelease = JavaVersion.JAVA_SPECIFICATION_VERSION;
 
+    private boolean targetReleaseSet;
+
     private ResolvePathRequest() {}
 
     public static ResolvePathRequest<File> ofFile(File file) {
@@ -100,7 +102,8 @@ public abstract class ResolvePathRequest<T> {
      * major versions. This picks the applicable versioned {@code module-info.class} of a multi-release jar or
      * output directory, i.e. the highest {@code META-INF/versions/<N>} whose {@code N} does not exceed this
      * release. Defaults to the version of the running JDK, so callers that compile for a different release
-     * should set this explicitly.
+     * should set this explicitly. Once set, a multi-release jar whose only descriptors are newer than this release
+     * is the automatic module named after its file, as javac sees it.
      *
      * @param targetRelease the target release, never {@code null}
      * @return this request
@@ -108,6 +111,7 @@ public abstract class ResolvePathRequest<T> {
      */
     public ResolvePathRequest<T> setTargetRelease(JavaVersion targetRelease) {
         this.targetRelease = Objects.requireNonNull(targetRelease, "targetRelease");
+        this.targetReleaseSet = true;
         return this;
     }
 
@@ -117,5 +121,12 @@ public abstract class ResolvePathRequest<T> {
      */
     public JavaVersion getTargetRelease() {
         return targetRelease;
+    }
+
+    /**
+     * @return whether the caller set the target release, rather than relying on the running JDK's version
+     */
+    boolean isTargetReleaseSet() {
+        return targetReleaseSet;
     }
 }

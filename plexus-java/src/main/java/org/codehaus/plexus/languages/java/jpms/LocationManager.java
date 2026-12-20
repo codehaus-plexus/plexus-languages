@@ -123,7 +123,8 @@ public class LocationManager {
                 request.toPath(request.getPathElement()),
                 filenameExtractor,
                 getBinaryModuleInfoParser(request.getJdkHome()),
-                request.getTargetRelease());
+                request.getTargetRelease(),
+                request.isTargetReleaseSet());
     }
 
     /**
@@ -174,8 +175,12 @@ public class LocationManager {
             };
 
             try {
-                ResolvePathResult resolvedPath =
-                        resolvePath(request.toPath(t), nameExtractor, binaryParser, request.getTargetRelease());
+                ResolvePathResult resolvedPath = resolvePath(
+                        request.toPath(t),
+                        nameExtractor,
+                        binaryParser,
+                        request.getTargetRelease(),
+                        request.isTargetReleaseSet());
 
                 moduleDescriptor = resolvedPath.getModuleDescriptor();
 
@@ -321,7 +326,8 @@ public class LocationManager {
             Path path,
             ModuleNameExtractor fileModulenameExtractor,
             ModuleInfoParser binaryParser,
-            JavaVersion targetRelease)
+            JavaVersion targetRelease,
+            boolean targetReleaseSet)
             throws IOException {
         ResolvePathResult result = new ResolvePathResult();
 
@@ -346,6 +352,11 @@ public class LocationManager {
 
             if (moduleName != null) {
                 result.setModuleNameSource(ModuleNameSource.MANIFEST);
+            } else if (targetReleaseSet && AutomaticModuleName.hasOnlyVersionedDescriptors(path)) {
+                // A ModuleFinder would read this jar for the JDK it runs on, Maven's or the toolchain's; for the
+                // target release the caller set it has no descriptor, so it is the automatic module javac sees
+                moduleName = AutomaticModuleName.fromFileName(path);
+                result.setModuleNameSource(ModuleNameSource.FILENAME);
             } else {
                 moduleName = fileModulenameExtractor.extract(path);
 
