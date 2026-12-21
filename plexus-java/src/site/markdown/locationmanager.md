@@ -2,7 +2,7 @@ The plexus-java library is created to have a solution for common activities, so 
 
 The library requires Java 8 to run, but contains optimized code for Java 9. By requiring Java 8 it was much easier to embed this library in several other projects.
 
-This jar is a multi release jar (aka MRJAR), because it contains 2 implementations for the `BinaryModuleInfoParser`. If the Java runtime is 9 or above, the `java.lang.module.ModuleDescriptor` is used to read the `module-info.class`. If the runtime is Java 8, then the hand-written `ModuleInfoClassParser` is used to read the module descriptor.
+This jar is a multi release jar (aka MRJAR), because it contains 2 implementations for the `BinaryModuleInfoParser`. If the Java runtime is 9 or above, the `java.lang.module.ModuleDescriptor` is used to read the `module-info.class`. If the runtime is Java 8, then the hand-written `ModuleInfoClassParser` is used to read the module descriptor. The `ModuleInfoClassParser` is also used on every runtime when `setJdkHome` is set: that JDK may be newer than the runtime, whose `java.lang.module.ModuleDescriptor` rejects a `module-info.class` with a class file version newer than its own, while the `ModuleInfoClassParser` does not check that version.
 
 When extracting the the automatic module name based the of the file, it is a little bit more complex. The result must be precise, so the only way to solve this is by calling Java 9 code, either from the runtime or by calling the JDK provided via `ResolvePathsRequest.setJdkHome`.
 
