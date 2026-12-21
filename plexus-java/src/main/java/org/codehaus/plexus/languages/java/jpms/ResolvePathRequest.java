@@ -82,9 +82,13 @@ public abstract class ResolvePathRequest<T> {
     }
 
     /**
-     * In case the JRE is Java 8 or before, this jdkHome is used to extract the module name.
+     * The home of the JDK that derives the names of automatic modules from file names, for when that is not the
+     * JDK running this code: a toolchain, or any JDK of Java 9 or later when the runtime is Java 8 or before.
+     * It does not select the Java release for the versioned module descriptors of a multi-release jar: that is
+     * {@link #setTargetRelease(JavaVersion)}, which defaults to the version of the running JDK whatever this
+     * home is.
      *
-     * @param jdkHome
+     * @param jdkHome the JDK home, or {@code null} to use the running JDK
      * @return this request
      */
     public ResolvePathRequest<T> setJdkHome(T jdkHome) {
