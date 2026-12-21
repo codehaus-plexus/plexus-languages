@@ -4,7 +4,7 @@ The library requires Java 8 to run, but contains optimized code for Java 9. By r
 
 This jar is a multi release jar (aka MRJAR), because it contains 2 implementations for the `BinaryModuleInfoParser`. If the Java runtime is 9 or above, the `java.lang.module.ModuleDescriptor` is used to read the `module-info.class`. If the runtime is Java 8, then the hand-written `ModuleInfoClassParser` is used to read the module descriptor.
 
-When extracting the the automatic module name based the of the file, it is a little bit more complex. The result must be precise, so the only way to solve this is by calling Java 9 code, either from the runtime or by calling Java 9 explicitly when provided via `ResolvePathsRequest.setJdkHome`.
+When extracting the the automatic module name based the of the file, it is a little bit more complex. The result must be precise, so the only way to solve this is by calling Java 9 code, either from the runtime or by calling the JDK provided via `ResolvePathsRequest.setJdkHome`.
 
 # Request
 
@@ -26,9 +26,11 @@ Additional methods are:
 
 - `setIncludeAllProviders`, in general would only be used at runtime, not during compile or test. In case `uses` is used, all modules with matching `provides` are added as well.
 
-- `setJdkHome`, should point to Java 9 or above in case the runtime of this library is Java 8
+- `setJdkHome`, the JDK that derives the names of automatic modules from file names. It should point to Java 9 or above in case the runtime of this library is Java 8, or to the toolchain JDK. It does not select the Java release, see `setTargetRelease`
 
 - `setMainModuleDescriptor`, which can either be a `module-info.java` or `module-info.class`
+
+- `setTargetRelease`, the Java release to resolve for, such as the `javac --release` value. It selects the `META-INF/versions/N` module descriptor of a multi-release jar or output directory. It defaults to the version of the running JDK, whatever `setJdkHome` points to, so a consumer that compiles or runs for another release sets it
 
 # Phase 1: Collect
 
