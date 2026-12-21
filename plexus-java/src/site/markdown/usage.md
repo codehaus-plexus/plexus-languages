@@ -10,7 +10,9 @@ The `ResolvePathRequest` also contains:
 
 * additionalModules: the modules that will be addedusing `-add-modules`
 
-* jdkHome: in case you need to use a different JDK to extract the name from the modules. Can be interesting if the runtime is still Java 8.
+* jdkHome: the home of the JDK that derives the names of automatic modules from file names, when that is not the JDK running this code: a toolchain, or any JDK of Java 9 or later when the runtime is still Java 8. It does not select the Java release; `targetRelease` does.
+
+* targetRelease: the Java release to resolve for, such as the `javac --release` value. It selects the `META-INF/versions/N` module descriptor of a multi-release jar or output directory and defaults to the version of the running JDK, whatever `jdkHome` is.
 
 The `ResolvePathsResult` contains:
 
