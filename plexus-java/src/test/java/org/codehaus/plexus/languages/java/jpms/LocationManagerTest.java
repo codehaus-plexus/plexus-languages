@@ -531,6 +531,35 @@ class LocationManagerTest {
     }
 
     @Test
+    void parseBinaryModuleDescriptor() throws Exception {
+        Path descriptorPath = Paths.get("src/test/test-data/dir.descriptor/out/module-info.class");
+
+        ResolvePathResult result = new LocationManager().parseModuleDescriptor(descriptorPath);
+
+        assertThat(result.getModuleNameSource()).isEqualTo(ModuleNameSource.MODULEDESCRIPTOR);
+        assertThat(result.getModuleDescriptor().name()).isEqualTo("org.codehaus.plexus.languages.java.demo");
+    }
+
+    @Test
+    void parseVersionedBinaryModuleDescriptor() throws Exception {
+        Path descriptorPath =
+                Paths.get("src/test/test-data/dir.mr.target.release/out/META-INF/versions/17/module-info.class");
+
+        ResolvePathResult result = new LocationManager().parseModuleDescriptor(descriptorPath);
+
+        assertThat(result.getModuleDescriptor().name()).isEqualTo("dir.mr.target.release.v17");
+    }
+
+    @Test
+    void parseBinaryModuleDescriptorReadsOnlyTheGivenFile() {
+        // The directory has no root descriptor, only META-INF/versions/9/module-info.class
+        Path descriptorPath = Paths.get("src/test/test-data/dir.mr.descriptor/out/module-info.class");
+
+        assertThatThrownBy(() -> new LocationManager().parseModuleDescriptor(descriptorPath))
+                .isInstanceOf(NoSuchFileException.class);
+    }
+
+    @Test
     void parseModuleDescriptor() throws Exception {
         Path descriptorPath = Paths.get("src/test/test-data/src.dir/module-info.java");
         sourceDescriptors.put(

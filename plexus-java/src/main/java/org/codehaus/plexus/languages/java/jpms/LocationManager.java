@@ -24,6 +24,7 @@ import javax.inject.Singleton;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -62,7 +63,8 @@ public class LocationManager {
     }
 
     /**
-     * @param descriptorPath never {@code null}
+     * @param descriptorPath the path to a {@code module-info.java} or a {@code module-info.class}, never
+     *            {@code null}
      * @return the parsed module descriptor
      * @throws IOException when descriptorPath could not be read
      */
@@ -70,6 +72,11 @@ public class LocationManager {
         JavaModuleDescriptor moduleDescriptor;
         if (descriptorPath.endsWith("module-info.java")) {
             moduleDescriptor = sourceParser.fromSourcePath(descriptorPath);
+        } else if (descriptorPath.endsWith("module-info.class")) {
+            // Reads this very file, whatever its class file version: no lookup of a versioned descriptor
+            try (InputStream in = Files.newInputStream(descriptorPath)) {
+                moduleDescriptor = new ModuleInfoClassParser().parse(in);
+            }
         } else {
             throw new IOException("Invalid path to module descriptor: " + descriptorPath);
         }
@@ -79,7 +86,8 @@ public class LocationManager {
     }
 
     /**
-     * @param descriptorPath never {@code null}
+     * @param descriptorPath the path to a {@code module-info.java} or a {@code module-info.class}, never
+     *            {@code null}
      * @return the parsed module descriptor
      * @throws IOException when descriptorPath could not be read
      */
@@ -88,7 +96,8 @@ public class LocationManager {
     }
 
     /**
-     * @param descriptorPath never {@code null}
+     * @param descriptorPath the path to a {@code module-info.java} or a {@code module-info.class}, never
+     *            {@code null}
      * @return the parsed module descriptor
      * @throws IOException when descriptorPath could not be read
      */
