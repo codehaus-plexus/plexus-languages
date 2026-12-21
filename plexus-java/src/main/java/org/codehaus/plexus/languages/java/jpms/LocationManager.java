@@ -311,8 +311,11 @@ public class LocationManager {
             if (descriptorPath.endsWith("module-info.java")) {
                 mainModuleDescriptor = sourceParser.fromSourcePath(descriptorPath);
             } else if (descriptorPath.endsWith("module-info.class")) {
-                mainModuleDescriptor =
-                        binaryParser.getModuleDescriptor(descriptorPath.getParent(), request.getTargetRelease());
+                // A bare file name has no parent: it is relative to the working directory
+                Path directory = descriptorPath.getParent() != null
+                        ? descriptorPath.getParent()
+                        : descriptorPath.toAbsolutePath().getParent();
+                mainModuleDescriptor = binaryParser.getModuleDescriptor(directory, request.getTargetRelease());
             } else {
                 throw new IOException("Invalid path to module descriptor: " + descriptorPath);
             }
