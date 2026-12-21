@@ -20,6 +20,7 @@ package org.codehaus.plexus.languages.java.jpms;
  */
 
 import java.io.File;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.condition.JRE;
 import org.mockito.MockMakers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -517,6 +519,15 @@ class LocationManagerTest {
         ResolvePathsResult<Path> result2 = locationManager.resolvePaths(request2);
 
         assertThat(result1.getModuleDescriptor()).isEqualTo(result2.getMainModuleDescriptor());
+    }
+
+    @Test
+    void mainModuleDescriptorWithoutParentDirectory() {
+        // Relative to the working directory, which has no module descriptor
+        ResolvePathsRequest<Path> request = ResolvePathsRequest.ofPaths(Collections.<Path>emptyList())
+                .setMainModuleDescriptor(Paths.get("module-info.class"));
+
+        assertThatThrownBy(() -> new LocationManager().resolvePaths(request)).isInstanceOf(NoSuchFileException.class);
     }
 
     @Test
