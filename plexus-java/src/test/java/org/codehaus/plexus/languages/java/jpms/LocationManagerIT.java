@@ -19,15 +19,28 @@ package org.codehaus.plexus.languages.java.jpms;
  * under the License.
  */
 
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnJre;
 import org.junit.jupiter.api.condition.JRE;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.MockMakers;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -123,5 +136,74 @@ class LocationManagerIT {
 
         assertThat(result.getPathExceptions()).hasSize(1);
         assertThat(result.getClasspathElements()).hasSize(1);
+    }
+
+    /**
+     * The tests jar has no descriptor, and the module name derived from its file name is that of the main jar. The
+     * first of the two on the path wins, whether or not the file names are read by a jdkHome.
+     */
+    @ParameterizedTest(name = "tests jar first: {0}")
+    @ValueSource(booleans = {false, true})
+    void firstOfSameNameWinsWithAndWithoutJdkHome(boolean testsFirst, @TempDir Path dir) throws Exception {
+        Path dependency = moduleJar(dir, "dependency", "dependency.jar", "");
+        Path main = moduleJar(dir, "mrlib", "mrlib-1.0.jar", "requires dependency;");
+        Path tests = emptyJar(dir.resolve("mrlib-1.0-tests.jar"));
+        ResolvePathsRequest<Path> request = ResolvePathsRequest.ofPaths(
+                        testsFirst ? tests : main, testsFirst ? main : tests, dependency)
+                .setModuleDescriptor(
+                        JavaModuleDescriptor.newModule("base").requires("mrlib").build());
+
+        ResolvePathsResult<Path> withoutJdkHome = new LocationManager().resolvePaths(request);
+        ResolvePathsResult<Path> withJdkHome =
+                new LocationManager().resolvePaths(request.setJdkHome(Paths.get(System.getProperty("java.home"))));
+
+        assertThat(withJdkHome.getModulepathElements()).isEqualTo(withoutJdkHome.getModulepathElements());
+        assertThat(withJdkHome.getClasspathElements()).isEqualTo(withoutJdkHome.getClasspathElements());
+        assertThat(withJdkHome.getPathExceptions())
+                .containsOnlyKeys(withoutJdkHome.getPathExceptions().keySet());
+
+        Path second = testsFirst ? main : tests;
+        if (testsFirst) {
+            assertThat(withJdkHome.getModulepathElements())
+                    .containsOnlyKeys(tests)
+                    .containsEntry(tests, ModuleNameSource.FILENAME);
+            assertThat(withJdkHome.getClasspathElements()).containsExactly(dependency);
+        } else {
+            assertThat(withJdkHome.getModulepathElements())
+                    .containsOnlyKeys(main, dependency)
+                    .containsEntry(main, ModuleNameSource.MODULEDESCRIPTOR);
+            assertThat(withJdkHome.getClasspathElements()).isEmpty();
+        }
+        assertThat(withJdkHome.getPathExceptions()).containsOnlyKeys(second);
+        assertThat(withJdkHome.getPathExceptions().get(second))
+                .hasMessageContaining("Module 'mrlib' is already on the module path!");
+    }
+
+    /** A jar holding the compiled {@code module-info.class} of the given module, and of nothing else. */
+    private static Path moduleJar(Path dir, String module, String jarName, String directives) throws IOException {
+        Path sources = Files.createDirectories(dir.resolve("src"));
+        Path moduleInfo = Files.createDirectories(sources.resolve(module)).resolve("module-info.java");
+        String source = "module " + module + " { " + directives + " }";
+        Files.write(moduleInfo, source.getBytes(StandardCharsets.UTF_8));
+        Path classes = dir.resolve("classes");
+
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        int exitCode = compiler.run(
+                null, null, null, "-d", classes.toString(), "--module-source-path", sources.toString(), "-m", module);
+        assertThat(exitCode).isZero();
+
+        Path jar = dir.resolve(jarName);
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
+            out.putNextEntry(new JarEntry("module-info.class"));
+            Files.copy(classes.resolve(module).resolve("module-info.class"), out);
+        }
+        return jar;
+    }
+
+    private static Path emptyJar(Path jar) throws IOException {
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        new JarOutputStream(Files.newOutputStream(jar), manifest).close();
+        return jar;
     }
 }
