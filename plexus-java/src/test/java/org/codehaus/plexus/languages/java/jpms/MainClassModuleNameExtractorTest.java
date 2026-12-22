@@ -19,13 +19,39 @@ package org.codehaus.plexus.languages.java.jpms;
  * under the License.
  */
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.jar.Attributes;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnJre;
+import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.JRE;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @DisabledOnJre(value = JRE.JAVA_8, disabledReason = "Requires Java 9+ Module System")
 public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleNameExtractorTest {
@@ -40,5 +66,123 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
                 return extractor.extract(Collections.singletonMap(file, file)).get(file);
             }
         };
+    }
+
+    @Test
+    void manyUnreadableJars(@TempDir Path dir) throws Exception {
+        Map<Path, Path> files = new LinkedHashMap<>();
+        // the forked JVM writes a line to stderr for each of these, far more than a pipe buffers
+        String name = "not-a-jar-with-a-rather-long-file-name-to-get-a-long-error-message-";
+        for (int i = 0; i < 1500; i++) {
+            Path file = Files.createFile(dir.resolve(name + i + ".jar"));
+            files.put(file, file);
+        }
+        MainClassModuleNameExtractor extractor =
+                new MainClassModuleNameExtractor(Paths.get(System.getProperty("java.home")));
+
+        Map<Path, String> names = assertTimeoutPreemptively(Duration.ofSeconds(60), () -> extractor.extract(files));
+
+        assertThat(names)
+                .hasSameSizeAs(files)
+                .allSatisfy((file, module) -> assertThat(module).isNull());
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "The fake java is a shell script")
+    void failingJavaIsReportedAndItsWorkDirectoryRemoved(@TempDir Path jdkHome) throws Exception {
+        fakeJava(jdkHome);
+        // present since Java 9
+        Files.createFile(Files.createDirectory(jdkHome.resolve("lib")).resolve("jrt-fs.jar"));
+        MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(jdkHome);
+
+        assertThatThrownBy(() -> extractor.extract(Collections.singletonMap(jdkHome, jdkHome)))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("exit code 3")
+                .hasMessageContaining("boom");
+
+        assertThat(workDirectory(jdkHome)).doesNotExist();
+    }
+
+    /** A Java 8 cannot read an argument file, so it never gets to read any module name. */
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "The fake java is a shell script")
+    void failingJavaBeforeModulesGivesNoNames(@TempDir Path jdkHome) throws Exception {
+        fakeJava(jdkHome);
+        MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(jdkHome);
+
+        Map<Path, String> names = extractor.extract(Collections.singletonMap(jdkHome, jdkHome));
+
+        assertThat(names).containsOnlyKeys(jdkHome).containsEntry(jdkHome, null);
+        assertThat(workDirectory(jdkHome)).doesNotExist();
+    }
+
+    @Test
+    void workDirectoryRemovedWhenJavaCannotBeStarted(@TempDir Path jdkHome) {
+        MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(jdkHome);
+
+        Throwable failure = catchThrowable(() -> extractor.extract(Collections.singletonMap(jdkHome, jdkHome)));
+
+        // the message of ProcessBuilder names the directory the process was to run in
+        assertThat(failure).isInstanceOf(IOException.class);
+        Matcher matcher = Pattern.compile("in directory \"([^\"]+)\"").matcher(failure.getMessage());
+        assertThat(matcher.find()).as(failure.getMessage()).isTrue();
+        assertThat(Paths.get(matcher.group(1))).doesNotExist();
+    }
+
+    @Test
+    void pathWithNonAsciiCharactersWithOtherDefaultEncoding(@TempDir Path dir) throws Exception {
+        // the file system must be able to name the directory at all, which it cannot with a POSIX locale
+        assumeTrue(Charset.forName(System.getProperty("sun.jnu.encoding"))
+                .newEncoder()
+                .canEncode("caf\u00e9"));
+        Path jar = Files.createDirectory(dir.resolve("caf\u00e9")).resolve("mrlib-1.0.jar");
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        new JarOutputStream(Files.newOutputStream(jar), manifest).close();
+
+        // the default charset is fixed at startup, so the extractor runs in a JVM of its own
+        Process process = new ProcessBuilder(
+                        Paths.get(System.getProperty("java.home"), "bin", "java")
+                                .toString(),
+                        "-Dfile.encoding=ISO-8859-1",
+                        "-cp",
+                        System.getProperty("java.class.path"),
+                        ExtractorMain.class.getName(),
+                        dir.toString())
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start();
+        try (BufferedReader reader =
+                new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.US_ASCII))) {
+            assertThat(reader.readLine()).isEqualTo("mrlib");
+        }
+        assertThat(process.waitFor()).isZero();
+    }
+
+    /** Prints the module name of the only jar below the directory given. Its path is not passed as an argument. */
+    public static class ExtractorMain {
+        public static void main(String[] args) throws IOException {
+            Path jar;
+            try (Stream<Path> files = Files.walk(Paths.get(args[0]))) {
+                jar = files.filter(Files::isRegularFile).findFirst().get();
+            }
+            MainClassModuleNameExtractor extractor =
+                    new MainClassModuleNameExtractor(Paths.get(System.getProperty("java.home")));
+            System.out.println(
+                    extractor.extract(Collections.singletonMap(jar, jar)).get(jar));
+        }
+    }
+
+    /** A {@code bin/java} which fails, after writing down the directory it was started in. */
+    private static void fakeJava(Path jdkHome) throws IOException {
+        Path java = Files.createDirectory(jdkHome.resolve("bin")).resolve("java");
+        Files.write(
+                java,
+                Arrays.asList("#!/bin/sh", "pwd > \"$(dirname \"$0\")/cwd\"", "echo boom >&2", "exit 3"),
+                StandardCharsets.US_ASCII);
+        Files.setPosixFilePermissions(java, PosixFilePermissions.fromString("rwx------"));
+    }
+
+    private static Path workDirectory(Path jdkHome) throws IOException {
+        return Paths.get(Files.readAllLines(jdkHome.resolve("bin/cwd")).get(0));
     }
 }

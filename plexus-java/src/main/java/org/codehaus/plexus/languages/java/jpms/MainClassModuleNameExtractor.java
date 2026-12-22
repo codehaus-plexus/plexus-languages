@@ -22,6 +22,8 @@ package org.codehaus.plexus.languages.java.jpms;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.Charset;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -46,9 +48,23 @@ public class MainClassModuleNameExtractor {
         this.jdkHome = jdkHome;
     }
 
+    /**
+     * @param files the jars or directories to get the module name of, by any key
+     * @param <T> the type of the keys
+     * @return the module name by key, {@code null} for a file which has none
+     * @throws IOException when the external JVM cannot be started, or is Java 9 or newer and does not exit
+     *             successfully
+     */
     public <T> Map<T, String> extract(Map<T, Path> files) throws IOException {
         Path workDir = Files.createTempDirectory("plexus-java_jpms-");
+        try {
+            return extract(files, workDir);
+        } finally {
+            delete(workDir);
+        }
+    }
 
+    private <T> Map<T, String> extract(Map<T, Path> files, Path workDir) throws IOException {
         String classResourcePath = CmdModuleNameExtractor.class.getName().replace('.', '/') + ".class";
 
         try (InputStream is =
@@ -63,7 +79,12 @@ public class MainClassModuleNameExtractor {
             Files.copy(is, target);
         }
 
-        try (BufferedWriter argsWriter = Files.newBufferedWriter(workDir.resolve("args"), Charset.defaultCharset())) {
+        // The java launcher passes on the bytes of an @argfile as it does those of the command line, so the JVM
+        // decodes them with the native encoding, whatever file.encoding says.
+        // Not Files.newBufferedWriter: a path it cannot encode must not fail the extraction of all the others.
+        Charset nativeCharset = nativeCharset();
+        try (BufferedWriter argsWriter = new BufferedWriter(
+                new OutputStreamWriter(Files.newOutputStream(workDir.resolve("args")), nativeCharset))) {
             argsWriter.append("--class-path");
             argsWriter.newLine();
 
@@ -83,15 +104,35 @@ public class MainClassModuleNameExtractor {
             }
         }
 
+        // to a file: a pipe nobody reads blocks the process as soon as it is full
+        Path errors = workDir.resolve("stderr");
+
         ProcessBuilder builder = new ProcessBuilder(
                         jdkHome.resolve("bin/java").toAbsolutePath().toString(), "@args")
-                .directory(workDir.toFile());
+                .directory(workDir.toFile())
+                .redirectError(errors.toFile());
 
         Process p = builder.start();
 
         Properties output = new Properties();
         try (InputStream is = p.getInputStream()) {
             output.load(is);
+        }
+
+        int exitCode;
+        try {
+            exitCode = p.waitFor();
+        } catch (InterruptedException e) {
+            p.destroy();
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Interrupted while reading module names");
+        }
+        // A java before 9 cannot read an @argfile and fails too, but there are no modules to miss: no names then.
+        // jrt-fs.jar is part of every JDK since 9.
+        if (exitCode != 0 && Files.exists(jdkHome.resolve("lib/jrt-fs.jar"))) {
+            throw new IOException("Reading module names failed, " + jdkHome.resolve("bin/java")
+                    + " ended with exit code " + exitCode + ": "
+                    + new String(Files.readAllBytes(errors), nativeCharset));
         }
 
         Map<T, String> moduleNames = new HashMap<>(files.size());
@@ -101,8 +142,17 @@ public class MainClassModuleNameExtractor {
                     output.getProperty(entry.getValue().toAbsolutePath().toString(), null));
         }
 
+        return moduleNames;
+    }
+
+    private static Charset nativeCharset() {
+        String encoding = System.getProperty("sun.jnu.encoding");
+        return encoding != null && Charset.isSupported(encoding) ? Charset.forName(encoding) : Charset.defaultCharset();
+    }
+
+    private static void delete(Path directory) {
         try {
-            Files.walkFileTree(workDir, new SimpleFileVisitor<Path>() {
+            Files.walkFileTree(directory, new SimpleFileVisitor<Path>() {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                     Files.delete(file);
@@ -118,7 +168,5 @@ public class MainClassModuleNameExtractor {
         } catch (IOException e) {
             // noop, we did our best to clean it up
         }
-
-        return moduleNames;
     }
 }
