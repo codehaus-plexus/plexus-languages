@@ -414,8 +414,10 @@ public class LocationManager {
         }
 
         for (String uses : module.uses()) {
-            if (availableProviders.containsKey(uses)) {
-                for (String providerModule : availableProviders.get(uses)) {
+            // the same notation as the keys of availableProviders, see collectProviders
+            String service = uses.replace('$', '.');
+            if (availableProviders.containsKey(service)) {
+                for (String providerModule : availableProviders.get(service)) {
                     JavaModuleDescriptor requiredModule = availableModules.get(providerModule);
 
                     if (requiredModule != null && namedModules.add(providerModule)) {
