@@ -169,6 +169,8 @@ public class LocationManager {
 
         final Map<T, Path> filenameAutoModules = new HashMap<>();
 
+        Map<T, ModuleNameSource> elementSources = new HashMap<>();
+
         // collect all modules from path
         for (final T t : request.getPathElements()) {
             JavaModuleDescriptor moduleDescriptor;
@@ -202,16 +204,9 @@ public class LocationManager {
                 continue;
             }
 
-            // in case of identical module names, first one wins
-            if (moduleDescriptor != null && moduleNameSources.putIfAbsent(moduleDescriptor.name(), source) == null) {
-                availableNamedModules.put(moduleDescriptor.name(), moduleDescriptor);
-
-                if (request.isIncludeAllProviders()) {
-                    collectProviders(moduleDescriptor, availableProviders);
-                }
-            }
-
             pathElements.put(t, moduleDescriptor);
+
+            elementSources.put(t, source);
         }
         result.setPathElements(pathElements);
 
@@ -227,11 +222,24 @@ public class LocationManager {
                     JavaModuleDescriptor moduleDescriptor =
                             JavaModuleDescriptor.newAutomaticModule(moduleName).build();
 
-                    moduleNameSources.put(moduleDescriptor.name(), ModuleNameSource.FILENAME);
-
-                    availableNamedModules.put(moduleDescriptor.name(), moduleDescriptor);
-
                     pathElements.put(entry.getKey(), moduleDescriptor);
+
+                    elementSources.put(entry.getKey(), ModuleNameSource.FILENAME);
+                }
+            }
+        }
+
+        // only now that the deferred file names are known: in case of identical module names, first one wins
+        for (Entry<T, JavaModuleDescriptor> entry : pathElements.entrySet()) {
+            JavaModuleDescriptor moduleDescriptor = entry.getValue();
+
+            if (moduleDescriptor != null
+                    && moduleNameSources.putIfAbsent(moduleDescriptor.name(), elementSources.get(entry.getKey()))
+                            == null) {
+                availableNamedModules.put(moduleDescriptor.name(), moduleDescriptor);
+
+                if (request.isIncludeAllProviders()) {
+                    collectProviders(moduleDescriptor, availableProviders);
                 }
             }
         }
