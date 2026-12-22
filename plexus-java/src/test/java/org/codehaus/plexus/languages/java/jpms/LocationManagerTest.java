@@ -461,6 +461,33 @@ class LocationManagerTest {
     }
 
     @Test
+    void providersOfNestedServiceType() throws Exception {
+        Path abc = Paths.get("src/test/test-data/mock/module-info.java"); // some file called module-info.java
+        Path def = Paths.get("src/test/test-data/mock/jar0.jar"); // any existing file
+        Path ghi = Paths.get("src/test/test-data/mock/jar1.jar"); // any existing file
+        ResolvePathsRequest<Path> request = ResolvePathsRequest.ofPaths(def, ghi)
+                .setMainModuleDescriptor(abc)
+                .setIncludeAllProviders(true);
+
+        sourceDescriptors.put(
+                abc, JavaModuleDescriptor.newModule("abc").requires("ghi").build());
+        // a module-info.class names a nested type with a $, both in uses and in provides
+        when(asmParser.getModuleDescriptor(def))
+                .thenReturn(JavaModuleDescriptor.newModule("def")
+                        .provides("a.Outer$Inner", Arrays.asList("b.Provider"))
+                        .build());
+        when(asmParser.getModuleDescriptor(ghi))
+                .thenReturn(JavaModuleDescriptor.newModule("ghi")
+                        .uses("a.Outer$Inner")
+                        .build());
+
+        ResolvePathsResult<Path> result = locationManager.resolvePaths(request);
+
+        assertThat(result.getModulepathElements()).containsOnlyKeys(def, ghi);
+        assertThat(result.getClasspathElements()).isEmpty();
+    }
+
+    @Test
     void dontIncludeProviders() throws Exception {
         Path abc = Paths.get("src/test/test-data/mock/module-info.java"); // some file called module-info.java
         Path def = Paths.get("src/test/test-data/mock/jar0.jar"); // any existing file
