@@ -110,7 +110,7 @@ public class LocationManager {
      * @return the {@link ResolvePathResult}, containing the name and optional module descriptor
      * @throws IOException if any occurs
      */
-    public <T> ResolvePathResult resolvePath(final ResolvePathRequest<T> request) throws IOException {
+    public <T> ResolvePathResult resolvePath(ResolvePathRequest<T> request) throws IOException {
         ModuleNameExtractor filenameExtractor = file -> {
             if (request.getJdkHome() == null) {
                 return CmdModuleNameExtractor.getModuleName(file);
@@ -136,13 +136,13 @@ public class LocationManager {
      * @return the result of the resolution
      * @throws IOException if a critical IOException occurs
      */
-    public <T> ResolvePathsResult<T> resolvePaths(final ResolvePathsRequest<T> request) throws IOException {
-        final ResolvePathsResult<T> result = new ResolvePathsResult<>();
+    public <T> ResolvePathsResult<T> resolvePaths(ResolvePathsRequest<T> request) throws IOException {
+        ResolvePathsResult<T> result = new ResolvePathsResult<>();
 
         Map<T, JavaModuleDescriptor> pathElements =
                 new LinkedHashMap<>(request.getPathElements().size());
 
-        final ModuleInfoParser binaryParser = getBinaryModuleInfoParser(request.getJdkHome());
+        ModuleInfoParser binaryParser = getBinaryModuleInfoParser(request.getJdkHome());
 
         JavaModuleDescriptor mainModuleDescriptor = getMainModuleDescriptor(request, binaryParser);
 
@@ -157,12 +157,12 @@ public class LocationManager {
 
         Map<String, JavaModuleDescriptor> availableNamedModules = new HashMap<>();
 
-        final Map<T, Path> filenameAutoModules = new HashMap<>();
+        Map<T, Path> filenameAutoModules = new HashMap<>();
 
         Map<T, ModuleNameSource> elementSources = new HashMap<>();
 
         // collect all modules from path
-        for (final T t : request.getPathElements()) {
+        for (T t : request.getPathElements()) {
             ModuleNameExtractor nameExtractor = path -> {
                 if (request.getJdkHome() == null) {
                     return CmdModuleNameExtractor.getModuleName(path);
@@ -290,7 +290,7 @@ public class LocationManager {
     }
 
     private <T> JavaModuleDescriptor getMainModuleDescriptor(
-            final ResolvePathsRequest<T> request, ModuleInfoParser binaryParser) throws IOException {
+            ResolvePathsRequest<T> request, ModuleInfoParser binaryParser) throws IOException {
         JavaModuleDescriptor mainModuleDescriptor;
 
         Path descriptorPath = request.getMainModuleDescriptor();
