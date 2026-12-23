@@ -48,18 +48,16 @@ import org.codehaus.plexus.languages.java.version.JavaVersion;
 @Named
 @Singleton
 public class LocationManager {
-    private SourceModuleInfoParser sourceParser;
+    private final SourceModuleInfoParser sourceParser;
 
-    private ManifestModuleNameExtractor manifestModuleNameExtractor;
+    private final ManifestModuleNameExtractor manifestModuleNameExtractor = new ManifestModuleNameExtractor();
 
     public LocationManager() {
-        this.sourceParser = new SourceModuleInfoParser();
-        this.manifestModuleNameExtractor = new ManifestModuleNameExtractor();
+        this(new SourceModuleInfoParser());
     }
 
     LocationManager(SourceModuleInfoParser sourceParser) {
         this.sourceParser = sourceParser;
-        this.manifestModuleNameExtractor = new ManifestModuleNameExtractor();
     }
 
     /**
@@ -113,19 +111,13 @@ public class LocationManager {
      * @throws IOException if any occurs
      */
     public <T> ResolvePathResult resolvePath(final ResolvePathRequest<T> request) throws IOException {
-        ModuleNameExtractor filenameExtractor = new ModuleNameExtractor() {
-            MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(request.getJdkHome());
-
-            @Override
-            public String extract(Path file) throws IOException {
-                if (request.getJdkHome() != null) {
-                    return extractor
-                            .extract(Collections.singletonMap(file, file))
-                            .get(file);
-                } else {
-                    return CmdModuleNameExtractor.getModuleName(file);
-                }
+        ModuleNameExtractor filenameExtractor = file -> {
+            if (request.getJdkHome() == null) {
+                return CmdModuleNameExtractor.getModuleName(file);
             }
+            return new MainClassModuleNameExtractor(request.getJdkHome())
+                    .extract(Collections.singletonMap(file, file))
+                    .get(file);
         };
 
         return resolvePath(
@@ -165,23 +157,17 @@ public class LocationManager {
 
         Map<String, JavaModuleDescriptor> availableNamedModules = new HashMap<>();
 
-        Map<String, ModuleNameSource> moduleNameSources = new HashMap<>();
-
         final Map<T, Path> filenameAutoModules = new HashMap<>();
 
         Map<T, ModuleNameSource> elementSources = new HashMap<>();
 
         // collect all modules from path
         for (final T t : request.getPathElements()) {
-            JavaModuleDescriptor moduleDescriptor;
-            ModuleNameSource source;
-
             ModuleNameExtractor nameExtractor = path -> {
-                if (request.getJdkHome() != null) {
-                    filenameAutoModules.put(t, path);
-                } else {
+                if (request.getJdkHome() == null) {
                     return CmdModuleNameExtractor.getModuleName(path);
                 }
+                filenameAutoModules.put(t, path);
                 return null;
             };
 
@@ -193,20 +179,14 @@ public class LocationManager {
                         request.getTargetRelease(),
                         request.isTargetReleaseSet());
 
-                moduleDescriptor = resolvedPath.getModuleDescriptor();
+                pathElements.put(t, resolvedPath.getModuleDescriptor());
 
-                source = resolvedPath.getModuleNameSource();
+                elementSources.put(t, resolvedPath.getModuleNameSource());
             } catch (Exception e) {
                 result.getPathExceptions().put(t, e);
 
                 pathElements.put(t, null);
-
-                continue;
             }
-
-            pathElements.put(t, moduleDescriptor);
-
-            elementSources.put(t, source);
         }
         result.setPathElements(pathElements);
 
@@ -230,17 +210,11 @@ public class LocationManager {
         }
 
         // only now that the deferred file names are known: in case of identical module names, first one wins
-        for (Entry<T, JavaModuleDescriptor> entry : pathElements.entrySet()) {
-            JavaModuleDescriptor moduleDescriptor = entry.getValue();
-
+        for (JavaModuleDescriptor moduleDescriptor : pathElements.values()) {
             if (moduleDescriptor != null
-                    && moduleNameSources.putIfAbsent(moduleDescriptor.name(), elementSources.get(entry.getKey()))
-                            == null) {
-                availableNamedModules.put(moduleDescriptor.name(), moduleDescriptor);
-
-                if (request.isIncludeAllProviders()) {
-                    collectProviders(moduleDescriptor, availableProviders);
-                }
+                    && availableNamedModules.putIfAbsent(moduleDescriptor.name(), moduleDescriptor) == null
+                    && request.isIncludeAllProviders()) {
+                collectProviders(moduleDescriptor, availableProviders);
             }
         }
 
@@ -251,8 +225,8 @@ public class LocationManager {
 
             selectRequires(
                     mainModuleDescriptor,
-                    Collections.unmodifiableMap(availableNamedModules),
-                    Collections.unmodifiableMap(availableProviders),
+                    availableNamedModules,
+                    availableProviders,
                     requiredNamedModules,
                     true,
                     request.isIncludeStatic());
@@ -261,8 +235,8 @@ public class LocationManager {
         for (String additionalModule : request.getAdditionalModules()) {
             selectModule(
                     additionalModule,
-                    Collections.unmodifiableMap(availableNamedModules),
-                    Collections.unmodifiableMap(availableProviders),
+                    availableNamedModules,
+                    availableProviders,
                     requiredNamedModules,
                     true,
                     request.isIncludeStatic());
@@ -271,26 +245,25 @@ public class LocationManager {
         Set<String> collectedModules = new HashSet<>(requiredNamedModules.size());
 
         for (Entry<T, JavaModuleDescriptor> entry : pathElements.entrySet()) {
-            if (entry.getValue() != null
-                    && requiredNamedModules.contains(entry.getValue().name())) {
+            T element = entry.getKey();
+            JavaModuleDescriptor moduleDescriptor = entry.getValue();
+
+            if (moduleDescriptor != null && requiredNamedModules.contains(moduleDescriptor.name())) {
                 // Consider strategies how to handle duplicate modules by name
                 // For now only add first on modulePath, just ignore others,
                 //   This has effectively the same result as putting it on the modulePath, but might better help
                 // analyzing issues.
-                if (collectedModules.add(entry.getValue().name())) {
-                    result.getModulepathElements()
-                            .put(
-                                    entry.getKey(),
-                                    moduleNameSources.get(entry.getValue().name()));
+                if (collectedModules.add(moduleDescriptor.name())) {
+                    result.getModulepathElements().put(element, elementSources.get(element));
                 } else {
                     result.getPathExceptions()
                             .put(
-                                    entry.getKey(),
+                                    element,
                                     new IllegalStateException(
-                                            "Module '" + entry.getValue().name() + "' is already on the module path!"));
+                                            "Module '" + moduleDescriptor.name() + "' is already on the module path!"));
                 }
             } else {
-                result.getClasspathElements().add(entry.getKey());
+                result.getClasspathElements().add(element);
             }
         }
 
@@ -419,20 +392,14 @@ public class LocationManager {
         for (String uses : module.uses()) {
             // the same notation as the keys of availableProviders, see collectProviders
             String service = uses.replace('$', '.');
-            if (availableProviders.containsKey(service)) {
-                for (String providerModule : availableProviders.get(service)) {
-                    JavaModuleDescriptor requiredModule = availableModules.get(providerModule);
-
-                    if (requiredModule != null && namedModules.add(providerModule)) {
-                        selectRequires(
-                                requiredModule,
-                                availableModules,
-                                availableProviders,
-                                namedModules,
-                                includeAsTransitive,
-                                includeStatic);
-                    }
-                }
+            for (String providerModule : availableProviders.getOrDefault(service, Collections.emptySet())) {
+                selectModule(
+                        providerModule,
+                        availableModules,
+                        availableProviders,
+                        namedModules,
+                        includeAsTransitive,
+                        includeStatic);
             }
         }
     }
@@ -460,11 +427,11 @@ public class LocationManager {
     private void collectProviders(JavaModuleDescriptor moduleDescriptor, Map<String, Set<String>> availableProviders) {
         for (JavaProvides provides : moduleDescriptor.provides()) {
             // module-info.class uses FQN, i.e. $-separator for subclasses
-            final String serviceClassName = provides.service().replace('$', '.');
+            String serviceClassName = provides.service().replace('$', '.');
 
-            Set<String> providingModules = availableProviders.computeIfAbsent(serviceClassName, k -> new HashSet<>());
-
-            providingModules.add(moduleDescriptor.name());
+            availableProviders
+                    .computeIfAbsent(serviceClassName, k -> new HashSet<>())
+                    .add(moduleDescriptor.name());
         }
     }
 }

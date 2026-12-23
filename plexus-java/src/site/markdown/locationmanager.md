@@ -62,7 +62,7 @@ When there's an `IOException` with one of the pathElements, the exception is sto
 
 The result are a couple of Maps:
 
-* module name to `ModuleNameSource`
+* path element to `ModuleNameSource`
 
 * module name to `JavaModuleDescriptor`
 
