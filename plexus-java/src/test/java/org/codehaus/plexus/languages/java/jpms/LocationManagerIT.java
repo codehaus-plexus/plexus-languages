@@ -85,7 +85,7 @@ class LocationManagerIT {
 
     @Test
     void manifestWithoutReflectRequires() throws Exception {
-        Path abc = Paths.get("src/test/test-data/manifest.without/out");
+        Path abc = Paths.get("src/test/test-data/dir.manifest.without/out");
         JavaModuleDescriptor descriptor =
                 JavaModuleDescriptor.newModule("base").requires("any").build();
         sourceDescriptor = descriptor;
@@ -103,7 +103,7 @@ class LocationManagerIT {
 
     @Test
     void emptyWithReflectRequires() throws Exception {
-        Path abc = Paths.get("src/test/test-data/empty/out");
+        Path abc = Paths.get("src/test/test-data/dir.empty/out");
         JavaModuleDescriptor descriptor =
                 JavaModuleDescriptor.newModule("base").requires("a.b.c").build();
         sourceDescriptor = descriptor;

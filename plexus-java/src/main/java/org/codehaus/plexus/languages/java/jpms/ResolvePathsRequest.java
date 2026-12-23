@@ -177,7 +177,7 @@ public abstract class ResolvePathsRequest<T> {
      * @return this request
      */
     public ResolvePathsRequest<T> setJdkHome(T jdkHome) {
-        this.jdkHome = toPath(jdkHome);
+        this.jdkHome = jdkHome == null ? null : toPath(jdkHome);
         return this;
     }
 

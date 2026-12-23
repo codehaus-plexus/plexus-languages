@@ -1,5 +1,6 @@
 package org.codehaus.plexus.languages.java.version;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
@@ -12,9 +13,11 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,8 +38,8 @@ class JavaClassVersionTest {
 
     static Stream<Path> provideClassFiles() {
         List<Path> paths;
-        try (DirectoryStream<Path> directoryStream =
-                Files.newDirectoryStream(Paths.get("src/test/test-data/classfile.version/"), "*-[0-9]?.class")) {
+        try (DirectoryStream<Path> directoryStream = Files.newDirectoryStream(
+                Paths.get("src/test/test-data/classfile.version/"), "*-{[0-9],[0-9][0-9]}.class")) {
             paths = StreamSupport.stream(directoryStream.spliterator(), false)
                     .filter(Files::isRegularFile)
                     .collect(Collectors.toList());
@@ -53,6 +56,16 @@ class JavaClassVersionTest {
         assertTrue(previewClass.isPreview());
         assertEquals(20 + 44, previewClass.majorVersion());
         assertEquals(JavaVersion.parse("20"), previewClass.javaVersion());
+    }
+
+    @Test
+    void truncatedClassFile(@TempDir Path directory) throws IOException {
+        Path file = directory.resolve("Truncated.class");
+        Files.write(file, new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE, 0, 0});
+
+        assertThatThrownBy(() -> JavaClassfileVersion.of(file))
+                .isInstanceOf(UncheckedIOException.class)
+                .hasCauseInstanceOf(EOFException.class);
     }
 
     @Test

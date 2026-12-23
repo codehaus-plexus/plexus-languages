@@ -67,10 +67,13 @@ public final class JavaVersion implements Comparable<JavaVersion> {
         return new JavaVersion(s, !s.startsWith("1."));
     }
 
+    /**
+     * Compares the versions without a leading {@code "1."}, so {@code "1.8"} and {@code "8"} are the same version.
+     */
     @Override
     public int compareTo(JavaVersion other) {
-        String[] thisSegments = this.rawVersion.split("\\.");
-        String[] otherSegments = other.rawVersion.split("\\.");
+        String[] thisSegments = asMajor().rawVersion.split("\\.");
+        String[] otherSegments = other.asMajor().rawVersion.split("\\.");
 
         int minSegments = Math.min(thisSegments.length, otherSegments.length);
 
@@ -78,21 +81,27 @@ public final class JavaVersion implements Comparable<JavaVersion> {
             Matcher thisMatcher = startingDigits.matcher(thisSegments[index]);
 
             int thisValue;
+            String thisSuffix;
 
             if (thisMatcher.find()) {
                 thisValue = Integer.parseInt(thisMatcher.group(1));
+                thisSuffix = thisMatcher.group(2);
             } else {
                 thisValue = -1;
+                thisSuffix = thisSegments[index];
             }
 
             Matcher otherMatcher = startingDigits.matcher(otherSegments[index]);
 
             int otherValue;
+            String otherSuffix;
 
             if (otherMatcher.find()) {
                 otherValue = Integer.parseInt(otherMatcher.group(1));
+                otherSuffix = otherMatcher.group(2);
             } else {
                 otherValue = -1;
+                otherSuffix = otherSegments[index];
             }
 
             int compareValue = Integer.compare(thisValue, otherValue);
@@ -101,13 +110,13 @@ public final class JavaVersion implements Comparable<JavaVersion> {
                 return compareValue;
             }
 
-            compareValue = suffixRate(thisMatcher.group(2)) - suffixRate(otherMatcher.group(2));
+            compareValue = suffixRate(thisSuffix) - suffixRate(otherSuffix);
             if (compareValue != 0) {
                 return compareValue;
             }
 
             // works for now, but needs improvement
-            compareValue = thisMatcher.group(2).compareTo(otherMatcher.group(2));
+            compareValue = thisSuffix.compareTo(otherSuffix);
 
             if (compareValue != 0) {
                 return compareValue;
@@ -249,7 +258,7 @@ public final class JavaVersion implements Comparable<JavaVersion> {
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(rawVersion);
+        return asMajor().rawVersion.hashCode();
     }
 
     @Override
