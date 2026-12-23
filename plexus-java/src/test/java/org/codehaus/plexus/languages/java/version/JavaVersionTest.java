@@ -157,6 +157,33 @@ class JavaVersionTest {
     }
 
     @Test
+    void compareSegmentsLongerThanInt() {
+        JavaVersion timestamp = JavaVersion.parse("17.0.9.20261223120000");
+
+        assertThat(timestamp.isAtLeast("17.0.9")).isTrue();
+        assertThat(timestamp.isBefore("17.0.10")).isTrue();
+        assertThat(timestamp.isBefore("17.0.9.20261223120001")).isTrue();
+        assertThat(JavaVersion.parse("20261223120000").compareTo(JavaVersion.parse("9")))
+                .isPositive();
+        assertThat(JavaVersion.parse("9").compareTo(JavaVersion.parse("20261223120000")))
+                .isNegative();
+        assertThat(JavaVersion.parse("00020261223120000").compareTo(JavaVersion.parse("20261223120000")))
+                .isZero();
+
+        // unlike compareTo, equals does not ignore leading zeros
+        assertThat(JavaVersion.parse("00020261223120000")).isNotEqualTo(JavaVersion.parse("20261223120000"));
+
+        // next to the highest long and int
+        assertThat(JavaVersion.parse("9223372036854775808")).isGreaterThan(JavaVersion.parse("9223372036854775807"));
+        assertThat(JavaVersion.parse("2147483648")).isGreaterThan(JavaVersion.parse("2147483647"));
+        assertThat(JavaVersion.parse("2147483647")).isLessThan(JavaVersion.parse("2147483648"));
+
+        // the suffix counts when the numbers are the same
+        assertThat(JavaVersion.parse("20261223120000-ea")).isLessThan(JavaVersion.parse("20261223120000"));
+        assertThat(JavaVersion.parse("20261223120001-ea")).isGreaterThan(JavaVersion.parse("20261223120000"));
+    }
+
+    @Test
     void testToString() {
         assertEquals("7", JavaVersion.parse("7").toString());
 

@@ -44,7 +44,7 @@ public final class JavaVersion implements Comparable<JavaVersion> {
      */
     public static final JavaVersion JAVA_VERSION = parse(System.getProperty("java.version"));
 
-    private static final Pattern startingDigits = Pattern.compile("(\\d+)(.*)");
+    private static final Pattern startingDigits = Pattern.compile("0*(\\d+)(.*)");
 
     private final String rawVersion;
 
@@ -68,6 +68,7 @@ public final class JavaVersion implements Comparable<JavaVersion> {
 
     /**
      * Compares the versions without a leading {@code "1."}, so {@code "1.8"} and {@code "8"} are the same version.
+     * Leading zeros do not count either, but {@link #equals(Object)} does distinguish {@code "08"} and {@code "8"}.
      */
     @Override
     public int compareTo(JavaVersion other) {
@@ -79,15 +80,22 @@ public final class JavaVersion implements Comparable<JavaVersion> {
         for (int index = 0; index < minSegments; index++) {
             Matcher thisMatcher = startingDigits.matcher(thisSegments[index]);
             boolean thisHasDigits = thisMatcher.find();
-            int thisValue = thisHasDigits ? Integer.parseInt(thisMatcher.group(1)) : -1;
+            String thisDigits = thisHasDigits ? thisMatcher.group(1) : "";
             String thisSuffix = thisHasDigits ? thisMatcher.group(2) : thisSegments[index];
 
             Matcher otherMatcher = startingDigits.matcher(otherSegments[index]);
             boolean otherHasDigits = otherMatcher.find();
-            int otherValue = otherHasDigits ? Integer.parseInt(otherMatcher.group(1)) : -1;
+            String otherDigits = otherHasDigits ? otherMatcher.group(1) : "";
             String otherSuffix = otherHasDigits ? otherMatcher.group(2) : otherSegments[index];
 
-            int compareValue = Integer.compare(thisValue, otherValue);
+            // digits have no leading zeros, so the longer number is the higher one; it can be too long for an int
+            int compareValue = Integer.compare(thisDigits.length(), otherDigits.length());
+
+            if (compareValue != 0) {
+                return compareValue;
+            }
+
+            compareValue = thisDigits.compareTo(otherDigits);
 
             if (compareValue != 0) {
                 return compareValue;
