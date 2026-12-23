@@ -26,7 +26,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Simple representation of a ModuleDescriptor containing info required by this plugin.
+ * Simple representation of a ModuleDescriptor containing the info required by {@link LocationManager}.
  * It will provide only methods matching Java 9 ModuleDescriptor, so once Java 9  is required, we can easily switch
  *
  * @author Robert Scholte

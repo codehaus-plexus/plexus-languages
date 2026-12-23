@@ -25,8 +25,7 @@ import java.io.UncheckedIOException;
  */
 
 /**
- * This class is intented to be package-private and consumed by
- * {@link JavaClassfileVersion}.
+ * Parses the class file header for {@link JavaClassfileVersion}.
  *
  * @author Jorge Solórzano
  */
@@ -37,8 +36,8 @@ final class JavaClassfileVersionParser {
     /**
      * Reads the bytecode of a Java class file and returns the {@link JavaClassfileVersion}.
      *
-     * @param in {@code byte[]} of the Java class file
-     * @return the {@link JavaClassfileVersion} of the input stream
+     * @param bytes {@code byte[]} of the Java class file
+     * @return the {@link JavaClassfileVersion} of the byte array
      */
     public static JavaClassfileVersion of(byte[] bytes) {
         try (DataInputStream data = new DataInputStream(new ByteArrayInputStream(bytes))) {

@@ -652,7 +652,6 @@ class LocationManagerTest {
         Path moduleD = Paths.get("src/test/test-data/mock/jar2.jar"); // any existing file
         ResolvePathsRequest<Path> request =
                 ResolvePathsRequest.ofPaths(moduleB, moduleC, moduleD).setMainModuleDescriptor(moduleA);
-        // .setIncludeStatic( true );
 
         sourceDescriptors.put(
                 moduleA,
