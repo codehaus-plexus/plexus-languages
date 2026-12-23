@@ -73,7 +73,7 @@ class ModuleInfoClassParser extends AbstractBinaryModuleInfoParser {
 
     @Override
     JavaModuleDescriptor parse(InputStream in) throws IOException {
-        DataInputStream dis = in instanceof DataInputStream ? (DataInputStream) in : new DataInputStream(in);
+        DataInputStream dis = new DataInputStream(in);
 
         int magic = dis.readInt();
         if (magic != MAGIC) {
@@ -143,19 +143,14 @@ class ModuleInfoClassParser extends AbstractBinaryModuleInfoParser {
             int requiresFlags = dis.readUnsignedShort();
             dis.readUnsignedShort(); // requires_version_index
 
-            String requiredModule = pool.moduleName(requiresIndex);
-            if ((requiresFlags & (ACC_STATIC_PHASE | ACC_TRANSITIVE)) != 0) {
-                Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>();
-                if ((requiresFlags & ACC_STATIC_PHASE) != 0) {
-                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
-                }
-                if ((requiresFlags & ACC_TRANSITIVE) != 0) {
-                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
-                }
-                builder.requires(modifiers, requiredModule);
-            } else {
-                builder.requires(requiredModule);
+            Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>();
+            if ((requiresFlags & ACC_STATIC_PHASE) != 0) {
+                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
             }
+            if ((requiresFlags & ACC_TRANSITIVE) != 0) {
+                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
+            }
+            builder.requires(modifiers, pool.moduleName(requiresIndex));
         }
 
         int exportsCount = dis.readUnsignedShort();

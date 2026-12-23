@@ -28,7 +28,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import java.util.jar.Manifest;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -119,9 +118,7 @@ final class AutomaticModuleName {
             return false;
         }
         try (JarFile jarFile = new JarFile(path.toFile())) {
-            Manifest manifest = jarFile.getManifest();
-            if (manifest == null
-                    || !"true".equalsIgnoreCase(manifest.getMainAttributes().getValue("Multi-Release"))
+            if (!AbstractBinaryModuleInfoParser.isMultiRelease(jarFile)
                     || jarFile.getJarEntry("module-info.class") != null) {
                 return false;
             }

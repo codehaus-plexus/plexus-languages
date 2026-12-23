@@ -78,18 +78,14 @@ class SourceModuleInfoParser {
     }
 
     private static void addRequires(JavaModuleDescriptor.Builder builder, ModuleRequiresDirective requires) {
-        if (requires.isStatic() || requires.isTransitive()) {
-            Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>(2);
-            if (requires.isStatic()) {
-                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
-            }
-            if (requires.isTransitive()) {
-                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
-            }
-            builder.requires(modifiers, requires.getName().asString());
-        } else {
-            builder.requires(requires.getName().asString());
+        Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>(2);
+        if (requires.isStatic()) {
+            modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
         }
+        if (requires.isTransitive()) {
+            modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
+        }
+        builder.requires(modifiers, requires.getName().asString());
     }
 
     private static void addExports(JavaModuleDescriptor.Builder builder, ModuleExportsDirective exports) {

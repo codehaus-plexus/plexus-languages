@@ -35,19 +35,14 @@ class BinaryModuleInfoParser extends AbstractBinaryModuleInfoParser {
         Builder builder = JavaModuleDescriptor.newModule(descriptor.name());
 
         for (ModuleDescriptor.Requires requires : descriptor.requires()) {
-            if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)
-                    || requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE)) {
-                Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>();
-                if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)) {
-                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
-                }
-                if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE)) {
-                    modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
-                }
-                builder.requires(modifiers, requires.name());
-            } else {
-                builder.requires(requires.name());
+            Set<JavaModuleDescriptor.JavaRequires.JavaModifier> modifiers = new LinkedHashSet<>();
+            if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC)) {
+                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC);
             }
+            if (requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.TRANSITIVE)) {
+                modifiers.add(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE);
+            }
+            builder.requires(modifiers, requires.name());
         }
 
         for (ModuleDescriptor.Exports exports : descriptor.exports()) {
