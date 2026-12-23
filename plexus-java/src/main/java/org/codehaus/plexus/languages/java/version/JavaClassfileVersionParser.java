@@ -41,7 +41,7 @@ final class JavaClassfileVersionParser {
      * @return the {@link JavaClassfileVersion} of the input stream
      */
     public static JavaClassfileVersion of(byte[] bytes) {
-        try (final DataInputStream data = new DataInputStream(new ByteArrayInputStream(bytes))) {
+        try (DataInputStream data = new DataInputStream(new ByteArrayInputStream(bytes))) {
             if (0xCAFEBABE != data.readInt()) {
                 throw new IOException("Invalid java class file header");
             }
