@@ -21,13 +21,12 @@ package org.codehaus.plexus.languages.java.jpms;
 
 import java.io.IOException;
 import java.lang.module.FindException;
+import java.lang.module.ModuleDescriptor;
 import java.lang.module.ModuleFinder;
 import java.lang.module.ModuleReference;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Optional;
 import java.util.Properties;
-import java.util.Set;
 
 /**
  * Usage:
@@ -76,10 +75,10 @@ public class CmdModuleNameExtractor {
      * @throws FindException If an error occurs finding the module
      */
     public static String getModuleName(Path modulePath) throws FindException {
-        Set<ModuleReference> moduleReferences = ModuleFinder.of(modulePath).findAll();
-
-        Optional<ModuleReference> modRef = moduleReferences.stream().findFirst();
-
-        return modRef.isPresent() ? modRef.get().descriptor().name() : null;
+        return ModuleFinder.of(modulePath).findAll().stream()
+                .findFirst()
+                .map(ModuleReference::descriptor)
+                .map(ModuleDescriptor::name)
+                .orElse(null);
     }
 }

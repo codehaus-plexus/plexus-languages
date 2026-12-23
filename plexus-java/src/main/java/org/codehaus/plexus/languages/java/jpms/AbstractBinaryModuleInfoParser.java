@@ -37,7 +37,6 @@ abstract class AbstractBinaryModuleInfoParser implements ModuleInfoParser {
 
     @Override
     public JavaModuleDescriptor getModuleDescriptor(Path modulePath, JavaVersion jdkVersion) throws IOException {
-        JavaModuleDescriptor descriptor;
         if (Files.isDirectory(modulePath)) {
             Path moduleInfo = modulePath.resolve("module-info.class");
             if (!Files.exists(moduleInfo)) {
@@ -47,45 +46,34 @@ abstract class AbstractBinaryModuleInfoParser implements ModuleInfoParser {
                 }
             }
             try (InputStream in = Files.newInputStream(moduleInfo)) {
-                descriptor = parse(in);
-            }
-        } else {
-            try (JarFile jarFile = new JarFile(modulePath.toFile())) {
-                JarEntry moduleInfo;
-                if (modulePath.toString().toLowerCase().endsWith(".jmod")) {
-                    moduleInfo = jarFile.getJarEntry("classes/module-info.class");
-                } else {
-                    moduleInfo = jarFile.getJarEntry("module-info.class");
-
-                    if (moduleInfo == null) {
-                        Manifest manifest = jarFile.getManifest();
-
-                        if (manifest != null
-                                && "true"
-                                        .equalsIgnoreCase(
-                                                manifest.getMainAttributes().getValue("Multi-Release"))) {
-                            int javaVersion = jdkVersion.getMajorVersion();
-
-                            for (int version = javaVersion; version >= 9; version--) {
-                                String resource = "META-INF/versions/" + version + "/module-info.class";
-                                JarEntry entry = jarFile.getJarEntry(resource);
-                                if (entry != null) {
-                                    moduleInfo = entry;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (moduleInfo != null) {
-                    descriptor = parse(jarFile.getInputStream(moduleInfo));
-                } else {
-                    descriptor = null;
-                }
+                return parse(in);
             }
         }
-        return descriptor;
+
+        try (JarFile jarFile = new JarFile(modulePath.toFile())) {
+            JarEntry moduleInfo;
+            if (modulePath.toString().toLowerCase().endsWith(".jmod")) {
+                moduleInfo = jarFile.getJarEntry("classes/module-info.class");
+            } else {
+                moduleInfo = jarFile.getJarEntry("module-info.class");
+
+                if (moduleInfo == null && isMultiRelease(jarFile)) {
+                    for (int version = jdkVersion.getMajorVersion(); moduleInfo == null && version >= 9; version--) {
+                        moduleInfo = jarFile.getJarEntry("META-INF/versions/" + version + "/module-info.class");
+                    }
+                }
+            }
+
+            return moduleInfo != null ? parse(jarFile.getInputStream(moduleInfo)) : null;
+        }
+    }
+
+    /** Whether the manifest of the jar has {@code Multi-Release: true}. */
+    static boolean isMultiRelease(JarFile jarFile) throws IOException {
+        Manifest manifest = jarFile.getManifest();
+
+        return manifest != null
+                && "true".equalsIgnoreCase(manifest.getMainAttributes().getValue("Multi-Release"));
     }
 
     /**
@@ -97,9 +85,7 @@ abstract class AbstractBinaryModuleInfoParser implements ModuleInfoParser {
      * @return the path of the highest applicable versioned descriptor, or {@code null} if there is none
      */
     static Path findVersionedModuleInfo(Path directory, JavaVersion jdkVersion) {
-        int javaVersion = jdkVersion.getMajorVersion();
-
-        for (int version = javaVersion; version >= 9; version--) {
+        for (int version = jdkVersion.getMajorVersion(); version >= 9; version--) {
             Path moduleInfo = directory.resolve("META-INF/versions/" + version + "/module-info.class");
             if (Files.exists(moduleInfo)) {
                 return moduleInfo;
