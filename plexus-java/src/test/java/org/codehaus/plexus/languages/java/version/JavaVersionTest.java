@@ -137,6 +137,26 @@ class JavaVersionTest {
     }
 
     @Test
+    void oneDotVersionIsTheSameAsItsMajorVersion() {
+        JavaVersion oneDot = JavaVersion.parse("1.8");
+        JavaVersion major = JavaVersion.parse("8");
+
+        assertEquals(oneDot, major);
+        assertEquals(oneDot.hashCode(), major.hashCode());
+        assertThat(oneDot).isEqualByComparingTo(major);
+        assertTrue(oneDot.isAtLeast("7"));
+        assertTrue(major.isBefore("1.9"));
+        assertTrue(JavaVersion.parse("1.8.0_302").isAtLeast("8"));
+    }
+
+    @Test
+    void compareSegmentsWithoutDigits() {
+        assertThat(JavaVersion.parse("x")).isEqualByComparingTo(JavaVersion.parse("x"));
+        assertThat(JavaVersion.parse("x")).isLessThan(JavaVersion.parse("y"));
+        assertThat(JavaVersion.parse("9.x")).isLessThan(JavaVersion.parse("9.0"));
+    }
+
+    @Test
     void testToString() {
         assertEquals("7", JavaVersion.parse("7").toString());
 

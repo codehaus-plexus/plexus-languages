@@ -587,6 +587,20 @@ class LocationManagerTest {
     }
 
     @Test
+    void nullJdkHomeSelectsTheRunningJdk() {
+        assertThat(ResolvePathRequest.ofFile(new File("a.jar")).setJdkHome(null).getJdkHome())
+                .isNull();
+        assertThat(ResolvePathRequest.ofString("a.jar").setJdkHome(null).getJdkHome())
+                .isNull();
+        assertThat(ResolvePathsRequest.ofFiles(new File("a.jar"))
+                        .setJdkHome(null)
+                        .getJdkHome())
+                .isNull();
+        assertThat(ResolvePathsRequest.ofStrings("a.jar").setJdkHome(null).getJdkHome())
+                .isNull();
+    }
+
+    @Test
     void parseModuleDescriptor() throws Exception {
         Path descriptorPath = Paths.get("src/test/test-data/src.dir/module-info.java");
         sourceDescriptors.put(
@@ -596,11 +610,11 @@ class LocationManagerTest {
         assertThat(result.getModuleNameSource()).isEqualTo(ModuleNameSource.MODULEDESCRIPTOR);
         assertThat(result.getModuleDescriptor().name()).isEqualTo("a.b.c");
 
-        locationManager.parseModuleDescriptor(descriptorPath.toFile());
+        result = locationManager.parseModuleDescriptor(descriptorPath.toFile());
         assertThat(result.getModuleNameSource()).isEqualTo(ModuleNameSource.MODULEDESCRIPTOR);
         assertThat(result.getModuleDescriptor().name()).isEqualTo("a.b.c");
 
-        locationManager.parseModuleDescriptor(descriptorPath.toString());
+        result = locationManager.parseModuleDescriptor(descriptorPath.toString());
         assertThat(result.getModuleNameSource()).isEqualTo(ModuleNameSource.MODULEDESCRIPTOR);
         assertThat(result.getModuleDescriptor().name()).isEqualTo("a.b.c");
     }

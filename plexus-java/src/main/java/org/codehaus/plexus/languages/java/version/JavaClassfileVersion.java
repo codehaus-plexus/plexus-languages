@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
@@ -75,7 +76,7 @@ public final class JavaClassfileVersion {
                     break;
                 }
             }
-            return of(bytes);
+            return of(Arrays.copyOf(bytes, total));
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }

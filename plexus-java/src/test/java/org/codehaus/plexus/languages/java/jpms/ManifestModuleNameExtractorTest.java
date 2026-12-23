@@ -30,7 +30,7 @@ class ManifestModuleNameExtractorTest {
 
     @Test
     void noManifestInJar() throws Exception {
-        assertNull(extractor.extract(Paths.get("src/test/test-data/jar.name/plexus-java-1.0.0-SNAPSHOT.jar")));
+        assertNull(extractor.extract(Paths.get("src/test/test-data/jar.empty/plexus-java-1.0.0-SNAPSHOT.jar")));
     }
 
     @Test
@@ -42,12 +42,12 @@ class ManifestModuleNameExtractorTest {
 
     @Test
     void noManifestInDir() throws Exception {
-        assertNull(extractor.extract(Paths.get("src/test/test-data/empty/out")));
+        assertNull(extractor.extract(Paths.get("src/test/test-data/dir.empty/out")));
     }
 
     @Test
     void emptyManifestInDir() throws Exception {
-        assertNull(extractor.extract(Paths.get("src/test/test-data/manifest.without/out")));
+        assertNull(extractor.extract(Paths.get("src/test/test-data/dir.manifest.without/out")));
     }
 
     @Test
