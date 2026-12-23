@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Extract the module name by calling the main method with an external JVM
@@ -123,7 +124,7 @@ public class MainClassModuleNameExtractor {
         try {
             exitCode = p.waitFor();
         } catch (InterruptedException e) {
-            p.destroy();
+            stop(p);
             Thread.currentThread().interrupt();
             throw new InterruptedIOException("Interrupted while reading module names");
         }
@@ -143,6 +144,19 @@ public class MainClassModuleNameExtractor {
         }
 
         return moduleNames;
+    }
+
+    /** Returns once the process has ended: Windows cannot delete the work directory of a running one. */
+    private static void stop(Process process) {
+        process.destroy();
+        try {
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+            }
+        } catch (InterruptedException e) {
+            // interrupted once more, the caller restores the interrupt status
+            process.destroyForcibly();
+        }
     }
 
     private static Charset nativeCharset() {
