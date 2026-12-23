@@ -128,10 +128,6 @@ public abstract class ResolvePathsRequest<T> {
 
     protected abstract Path toPath(T t);
 
-    final ResolvePathsResult<T> createResult() {
-        return new ResolvePathsResult<>();
-    }
-
     public Path getMainModuleDescriptor() {
         return mainModuleDescriptor;
     }

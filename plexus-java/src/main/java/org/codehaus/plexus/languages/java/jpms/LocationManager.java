@@ -145,7 +145,7 @@ public class LocationManager {
      * @throws IOException if a critical IOException occurs
      */
     public <T> ResolvePathsResult<T> resolvePaths(final ResolvePathsRequest<T> request) throws IOException {
-        final ResolvePathsResult<T> result = request.createResult();
+        final ResolvePathsResult<T> result = new ResolvePathsResult<>();
 
         Map<T, JavaModuleDescriptor> pathElements =
                 new LinkedHashMap<>(request.getPathElements().size());
@@ -255,7 +255,6 @@ public class LocationManager {
                     Collections.unmodifiableMap(availableProviders),
                     requiredNamedModules,
                     true,
-                    true,
                     request.isIncludeStatic());
         }
 
@@ -265,7 +264,6 @@ public class LocationManager {
                     Collections.unmodifiableMap(availableNamedModules),
                     Collections.unmodifiableMap(availableProviders),
                     requiredNamedModules,
-                    true,
                     true,
                     request.isIncludeStatic());
         }
@@ -400,13 +398,11 @@ public class LocationManager {
             Map<String, JavaModuleDescriptor> availableModules,
             Map<String, Set<String>> availableProviders,
             Set<String> namedModules,
-            boolean isRootModule,
             boolean includeAsTransitive,
             boolean includeStatic) {
         for (JavaModuleDescriptor.JavaRequires requires : module.requires()) {
             // includeTransitive is one level deeper compared to includeStatic
-            if (isRootModule
-                    || includeStatic
+            if (includeStatic
                     || includeAsTransitive
                     || !requires.modifiers().contains(JavaModuleDescriptor.JavaRequires.JavaModifier.STATIC)
                     || requires.modifiers().contains(JavaModuleDescriptor.JavaRequires.JavaModifier.TRANSITIVE)) {
@@ -415,7 +411,6 @@ public class LocationManager {
                         availableModules,
                         availableProviders,
                         namedModules,
-                        false,
                         includeStatic,
                         includeStatic);
             }
@@ -434,7 +429,6 @@ public class LocationManager {
                                 availableModules,
                                 availableProviders,
                                 namedModules,
-                                false,
                                 includeAsTransitive,
                                 includeStatic);
                     }
@@ -448,7 +442,6 @@ public class LocationManager {
             Map<String, JavaModuleDescriptor> availableModules,
             Map<String, Set<String>> availableProviders,
             Set<String> namedModules,
-            boolean isRootModule,
             boolean includeTransitive,
             boolean includeStatic) {
         JavaModuleDescriptor requiredModule = availableModules.get(module);
@@ -459,7 +452,6 @@ public class LocationManager {
                     availableModules,
                     availableProviders,
                     namedModules,
-                    false,
                     includeTransitive,
                     includeStatic);
         }

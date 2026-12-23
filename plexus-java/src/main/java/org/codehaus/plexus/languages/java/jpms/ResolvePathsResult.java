@@ -39,11 +39,11 @@ public class ResolvePathsResult<T> {
      */
     private Map<T, JavaModuleDescriptor> pathElements;
 
-    private Map<T, ModuleNameSource> modulepathElements = new LinkedHashMap<>();
+    private final Map<T, ModuleNameSource> modulepathElements = new LinkedHashMap<>();
 
-    private Collection<T> classpathElements = new ArrayList<>();
+    private final Collection<T> classpathElements = new ArrayList<>();
 
-    private Map<T, Exception> pathExceptions = new HashMap<>();
+    private final Map<T, Exception> pathExceptions = new HashMap<>();
 
     void setMainModuleDescriptor(JavaModuleDescriptor mainModuleDescriptor) {
         this.mainModuleDescriptor = mainModuleDescriptor;
@@ -70,10 +70,6 @@ public class ResolvePathsResult<T> {
         return pathElements;
     }
 
-    void setClasspathElements(Collection<T> classpathElements) {
-        this.classpathElements = classpathElements;
-    }
-
     /**
      * All T that belong to the classpath based on the module descriptor
      *
@@ -82,10 +78,6 @@ public class ResolvePathsResult<T> {
      */
     public Collection<T> getClasspathElements() {
         return classpathElements;
-    }
-
-    void setModulepathElements(Map<T, ModuleNameSource> modulepathElements) {
-        this.modulepathElements = modulepathElements;
     }
 
     /**
@@ -97,10 +89,6 @@ public class ResolvePathsResult<T> {
      */
     public Map<T, ModuleNameSource> getModulepathElements() {
         return modulepathElements;
-    }
-
-    void setPathExceptions(Map<T, Exception> pathExceptions) {
-        this.pathExceptions = pathExceptions;
     }
 
     /**
