@@ -38,7 +38,7 @@ import java.util.Properties;
  * where &lt;args&gt; are paths to jars.
  * </p>
  * <p>
- * The result is a properties-file written ot the StdOut, having the jar path as key and the module name as value.<br>
+ * The result is a properties-file written to the StdOut, having the jar path as key and the module name as value.<br>
  * Any exception is written to the StdErr.
  * </p>
  *
