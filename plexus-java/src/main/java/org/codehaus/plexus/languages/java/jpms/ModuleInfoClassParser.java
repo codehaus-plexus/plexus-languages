@@ -19,6 +19,7 @@ package org.codehaus.plexus.languages.java.jpms;
  * under the License.
  */
 
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -73,7 +74,7 @@ class ModuleInfoClassParser extends AbstractBinaryModuleInfoParser {
 
     @Override
     JavaModuleDescriptor parse(InputStream in) throws IOException {
-        DataInputStream dis = new DataInputStream(in);
+        DataInputStream dis = new DataInputStream(new BufferedInputStream(in));
 
         int magic = dis.readInt();
         if (magic != MAGIC) {
