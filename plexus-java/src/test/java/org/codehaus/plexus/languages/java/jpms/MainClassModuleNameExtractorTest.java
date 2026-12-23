@@ -22,6 +22,7 @@ package org.codehaus.plexus.languages.java.jpms;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -29,9 +30,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
@@ -117,6 +120,28 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "The fake java is a shell script")
+    void interruptWaitsForTheForkedJavaToEnd(@TempDir Path jdkHome) throws Exception {
+        // closes its output, so the extractor goes on to wait for it, and does not react to destroy()
+        fakeJava(jdkHome, "trap '' TERM", "echo $$ > \"$(dirname \"$0\")/pid\"", "exec sleep 60 >&-");
+        MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(jdkHome);
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThatThrownBy(() -> extractor.extract(Collections.singletonMap(jdkHome, jdkHome)))
+                    .isInstanceOf(InterruptedIOException.class);
+        } finally {
+            assertThat(Thread.interrupted()).isTrue();
+        }
+
+        String pid = Files.readAllLines(jdkHome.resolve("bin/pid")).get(0);
+        assertThat(new ProcessBuilder("kill", "-0", pid).start().waitFor())
+                .as("exit code of kill -0, zero while the process is alive")
+                .isNotZero();
+        assertThat(workDirectory(jdkHome)).doesNotExist();
+    }
+
+    @Test
     void workDirectoryRemovedWhenJavaCannotBeStarted(@TempDir Path jdkHome) {
         MainClassModuleNameExtractor extractor = new MainClassModuleNameExtractor(jdkHome);
 
@@ -132,9 +157,11 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
     @Test
     void pathWithNonAsciiCharactersWithOtherDefaultEncoding(@TempDir Path dir) throws Exception {
         // the file system must be able to name the directory at all, which it cannot with a POSIX locale
-        assumeTrue(Charset.forName(System.getProperty("sun.jnu.encoding"))
-                .newEncoder()
-                .canEncode("caf\u00e9"));
+        Charset nativeCharset = Charset.forName(System.getProperty("sun.jnu.encoding"));
+        assumeTrue(nativeCharset.newEncoder().canEncode("caf\u00e9"));
+        // one which writes the directory name with other bytes: ISO-8859-1 and Cp1252 would not differ
+        Charset otherCharset =
+                StandardCharsets.UTF_8.equals(nativeCharset) ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
         Path jar = Files.createDirectory(dir.resolve("caf\u00e9")).resolve("mrlib-1.0.jar");
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
@@ -144,7 +171,7 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
         Process process = new ProcessBuilder(
                         Paths.get(System.getProperty("java.home"), "bin", "java")
                                 .toString(),
-                        "-Dfile.encoding=ISO-8859-1",
+                        "-Dfile.encoding=" + otherCharset.name(),
                         "-cp",
                         System.getProperty("java.class.path"),
                         ExtractorMain.class.getName(),
@@ -172,13 +199,16 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
         }
     }
 
-    /** A {@code bin/java} which fails, after writing down the directory it was started in. */
+    /** A {@code bin/java} which writes down the directory it was started in, and then fails. */
     private static void fakeJava(Path jdkHome) throws IOException {
+        fakeJava(jdkHome, "echo boom >&2", "exit 3");
+    }
+
+    private static void fakeJava(Path jdkHome, String... commands) throws IOException {
         Path java = Files.createDirectory(jdkHome.resolve("bin")).resolve("java");
-        Files.write(
-                java,
-                Arrays.asList("#!/bin/sh", "pwd > \"$(dirname \"$0\")/cwd\"", "echo boom >&2", "exit 3"),
-                StandardCharsets.US_ASCII);
+        List<String> script = new ArrayList<>(Arrays.asList("#!/bin/sh", "pwd > \"$(dirname \"$0\")/cwd\""));
+        script.addAll(Arrays.asList(commands));
+        Files.write(java, script, StandardCharsets.US_ASCII);
         Files.setPosixFilePermissions(java, PosixFilePermissions.fromString("rwx------"));
     }
 
