@@ -2,7 +2,6 @@ package org.codehaus.plexus.languages.java.version;
 
 import java.util.Arrays;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,30 +78,14 @@ public final class JavaVersion implements Comparable<JavaVersion> {
 
         for (int index = 0; index < minSegments; index++) {
             Matcher thisMatcher = startingDigits.matcher(thisSegments[index]);
-
-            int thisValue;
-            String thisSuffix;
-
-            if (thisMatcher.find()) {
-                thisValue = Integer.parseInt(thisMatcher.group(1));
-                thisSuffix = thisMatcher.group(2);
-            } else {
-                thisValue = -1;
-                thisSuffix = thisSegments[index];
-            }
+            boolean thisHasDigits = thisMatcher.find();
+            int thisValue = thisHasDigits ? Integer.parseInt(thisMatcher.group(1)) : -1;
+            String thisSuffix = thisHasDigits ? thisMatcher.group(2) : thisSegments[index];
 
             Matcher otherMatcher = startingDigits.matcher(otherSegments[index]);
-
-            int otherValue;
-            String otherSuffix;
-
-            if (otherMatcher.find()) {
-                otherValue = Integer.parseInt(otherMatcher.group(1));
-                otherSuffix = otherMatcher.group(2);
-            } else {
-                otherValue = -1;
-                otherSuffix = otherSegments[index];
-            }
+            boolean otherHasDigits = otherMatcher.find();
+            int otherValue = otherHasDigits ? Integer.parseInt(otherMatcher.group(1)) : -1;
+            String otherSuffix = otherHasDigits ? otherMatcher.group(2) : otherSegments[index];
 
             int compareValue = Integer.compare(thisValue, otherValue);
 
@@ -266,31 +249,11 @@ public final class JavaVersion implements Comparable<JavaVersion> {
         if (this == obj) {
             return true;
         }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
+        if (obj == null || getClass() != obj.getClass()) {
             return false;
         }
 
         JavaVersion other = (JavaVersion) obj;
-        if (isMajor != other.isMajor) {
-            final String thisOneDotVersion;
-            final String otherOneDotVersion;
-            if (isMajor) {
-                thisOneDotVersion = "1." + rawVersion;
-                otherOneDotVersion = other.rawVersion;
-            } else {
-                thisOneDotVersion = rawVersion;
-                otherOneDotVersion = "1." + other.rawVersion;
-            }
-
-            if (!Objects.equals(thisOneDotVersion, otherOneDotVersion)) {
-                return false;
-            }
-        } else if (!Objects.equals(rawVersion, other.rawVersion)) {
-            return false;
-        }
-        return true;
+        return asMajor().rawVersion.equals(other.asMajor().rawVersion);
     }
 }

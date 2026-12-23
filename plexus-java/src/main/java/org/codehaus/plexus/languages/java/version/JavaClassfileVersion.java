@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Objects;
 
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
@@ -134,10 +135,7 @@ public final class JavaClassfileVersion {
 
     @Override
     public int hashCode() {
-        final int prime = 31;
-        int result = 1;
-        result = prime * result + major;
-        return prime * result + minor;
+        return Objects.hash(major, minor);
     }
 
     @Override
@@ -149,9 +147,6 @@ public final class JavaClassfileVersion {
             return false;
         }
         JavaClassfileVersion other = (JavaClassfileVersion) obj;
-        if (major != other.major) {
-            return false;
-        }
-        return minor == other.minor;
+        return major == other.major && minor == other.minor;
     }
 }

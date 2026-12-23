@@ -88,24 +88,15 @@ public class JavaModuleDescriptor {
         if (this == obj) {
             return true;
         }
-        if (obj == null) {
-            return false;
-        }
-        if (getClass() != obj.getClass()) {
+        if (obj == null || getClass() != obj.getClass()) {
             return false;
         }
 
         JavaModuleDescriptor other = (JavaModuleDescriptor) obj;
-        if (automatic != other.automatic) {
-            return false;
-        }
-        if (!Objects.equals(name, other.name)) {
-            return false;
-        }
-        if (!Objects.equals(requires, other.requires)) {
-            return false;
-        }
-        return Objects.equals(exports, other.exports);
+        return automatic == other.automatic
+                && Objects.equals(name, other.name)
+                && Objects.equals(requires, other.requires)
+                && Objects.equals(exports, other.exports);
     }
 
     @Override
@@ -260,18 +251,12 @@ public class JavaModuleDescriptor {
             if (this == obj) {
                 return true;
             }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
+            if (obj == null || getClass() != obj.getClass()) {
                 return false;
             }
 
             JavaRequires other = (JavaRequires) obj;
-            if (!Objects.equals(modifiers, other.modifiers)) {
-                return false;
-            }
-            return Objects.equals(name, other.name);
+            return Objects.equals(modifiers, other.modifiers) && Objects.equals(name, other.name);
         }
 
         @Override
@@ -319,18 +304,12 @@ public class JavaModuleDescriptor {
             if (this == obj) {
                 return true;
             }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
+            if (obj == null || getClass() != obj.getClass()) {
                 return false;
             }
 
             JavaExports other = (JavaExports) obj;
-            if (!Objects.equals(source, other.source)) {
-                return false;
-            }
-            return Objects.equals(targets, other.targets);
+            return Objects.equals(source, other.source) && Objects.equals(targets, other.targets);
         }
 
         @Override
@@ -373,18 +352,12 @@ public class JavaModuleDescriptor {
             if (this == obj) {
                 return true;
             }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
+            if (obj == null || getClass() != obj.getClass()) {
                 return false;
             }
 
             JavaProvides other = (JavaProvides) obj;
-            if (!Objects.equals(service, other.service)) {
-                return false;
-            }
-            return Objects.equals(providers, other.providers);
+            return Objects.equals(service, other.service) && Objects.equals(providers, other.providers);
         }
 
         @Override
