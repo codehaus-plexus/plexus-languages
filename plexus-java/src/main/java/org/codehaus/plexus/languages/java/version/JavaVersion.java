@@ -1,5 +1,6 @@
 package org.codehaus.plexus.languages.java.version;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.NoSuchElementException;
 import java.util.regex.Matcher;
@@ -46,6 +47,9 @@ public final class JavaVersion implements Comparable<JavaVersion> {
 
     private static final Pattern startingDigits = Pattern.compile("(\\d+)(.*)");
 
+    /** Value of a segment without digits, lower than any number. */
+    private static final BigInteger NO_DIGITS = BigInteger.ONE.negate();
+
     private final String rawVersion;
 
     private final boolean isMajor;
@@ -79,15 +83,15 @@ public final class JavaVersion implements Comparable<JavaVersion> {
         for (int index = 0; index < minSegments; index++) {
             Matcher thisMatcher = startingDigits.matcher(thisSegments[index]);
             boolean thisHasDigits = thisMatcher.find();
-            int thisValue = thisHasDigits ? Integer.parseInt(thisMatcher.group(1)) : -1;
+            BigInteger thisValue = thisHasDigits ? new BigInteger(thisMatcher.group(1)) : NO_DIGITS;
             String thisSuffix = thisHasDigits ? thisMatcher.group(2) : thisSegments[index];
 
             Matcher otherMatcher = startingDigits.matcher(otherSegments[index]);
             boolean otherHasDigits = otherMatcher.find();
-            int otherValue = otherHasDigits ? Integer.parseInt(otherMatcher.group(1)) : -1;
+            BigInteger otherValue = otherHasDigits ? new BigInteger(otherMatcher.group(1)) : NO_DIGITS;
             String otherSuffix = otherHasDigits ? otherMatcher.group(2) : otherSegments[index];
 
-            int compareValue = Integer.compare(thisValue, otherValue);
+            int compareValue = thisValue.compareTo(otherValue);
 
             if (compareValue != 0) {
                 return compareValue;

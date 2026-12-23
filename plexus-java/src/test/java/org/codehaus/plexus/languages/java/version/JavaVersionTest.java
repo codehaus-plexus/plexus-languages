@@ -157,6 +157,21 @@ class JavaVersionTest {
     }
 
     @Test
+    void compareSegmentsLongerThanInt() {
+        JavaVersion timestamp = JavaVersion.parse("17.0.9.20261223120000");
+
+        assertThat(timestamp.isAtLeast("17.0.9")).isTrue();
+        assertThat(timestamp.isBefore("17.0.10")).isTrue();
+        assertThat(timestamp.isBefore("17.0.9.20261223120001")).isTrue();
+        assertThat(JavaVersion.parse("20261223120000").compareTo(JavaVersion.parse("9")))
+                .isPositive();
+        assertThat(JavaVersion.parse("9").compareTo(JavaVersion.parse("20261223120000")))
+                .isNegative();
+        assertThat(JavaVersion.parse("00020261223120000").compareTo(JavaVersion.parse("20261223120000")))
+                .isZero();
+    }
+
+    @Test
     void testToString() {
         assertEquals("7", JavaVersion.parse("7").toString());
 
