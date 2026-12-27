@@ -1,6 +1,6 @@
 # AGENTS.md for plexus-languages
 
-The [Codehaus Plexus contributing guide](https://github.com/codehaus-plexus/.github/blob/master/CONTRIBUTING.md) covers the build, formatting, compatibility and pull requests. In short: one concern per pull request, a bug fix carries a test that fails without it, ask on the issue before changing public API, and report vulnerabilities privately. This file adds only what is easy to miss here.
+Follow the [Plexus guide](https://github.com/codehaus-plexus/.github/blob/master/CONTRIBUTING.md). Keep one concern per PR. Show the failing and passing regression test. Discuss public API changes on the issue first. Report vulnerabilities privately.
 
 - `BinaryModuleInfoParser` exists twice, in `plexus-java/src/main/java` and in `plexus-java/src/main/java9`. A change to one usually needs the other.
 - `LocationManagerIT` runs the tests again against the packaged multi-release JAR, which `target/classes` cannot replace. It runs in every `mvn verify`, without a profile; `mvn test` skips it.
