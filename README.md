@@ -44,6 +44,8 @@ Java 8 or later to run. Reading modular jars obviously requires a JDK that has m
 
 ## Contributing
 
+See [AGENTS.md](AGENTS.md) for the two module parsers and how to test the packaged multi-release JAR.
+
 See [CONTRIBUTING.md](https://github.com/codehaus-plexus/.github/blob/master/CONTRIBUTING.md). In short:
 `mvn verify` builds, and run `mvn spotless:apply` before pushing or CI will fail on formatting.
 
