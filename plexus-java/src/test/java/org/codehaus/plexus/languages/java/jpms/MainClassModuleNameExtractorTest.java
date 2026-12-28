@@ -129,7 +129,8 @@ public class MainClassModuleNameExtractorTest extends AbstractFilenameModuleName
         Thread.currentThread().interrupt();
         try {
             assertThatThrownBy(() -> extractor.extract(Collections.singletonMap(jdkHome, jdkHome)))
-                    .isInstanceOf(InterruptedIOException.class);
+                    .isInstanceOf(InterruptedIOException.class)
+                    .hasCauseInstanceOf(InterruptedException.class);
         } finally {
             assertThat(Thread.interrupted()).isTrue();
         }

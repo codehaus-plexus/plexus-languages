@@ -126,7 +126,9 @@ public class MainClassModuleNameExtractor {
         } catch (InterruptedException e) {
             stop(p);
             Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Interrupted while reading module names");
+            InterruptedIOException interrupted = new InterruptedIOException("Interrupted while reading module names");
+            interrupted.initCause(e);
+            throw interrupted;
         }
         // A java before 9 cannot read an @argfile and fails too, but there are no modules to miss: no names then.
         // jrt-fs.jar is part of every JDK since 9.
